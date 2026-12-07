@@ -4,6 +4,12 @@ A simple, secure, **serverless** messenger for the terminal (Windows and Linux).
 Download one file, run it, add a friend, chat. No account, no phone number,
 no email, no central server.
 
+![smail: the contact list and a chat](docs/screenshots/main.png)
+
+| A theme (Pink) | A contact request (Ember) | The inline chat screen |
+|---|---|---|
+| ![Pink theme](docs/screenshots/theme-pink.png) | ![Contact request](docs/screenshots/request-ember.png) | ![Inline screen](docs/screenshots/inline.png) |
+
 What it does:
 
 * **Post-quantum, forward-secret encryption.** Sessions start with a hybrid
