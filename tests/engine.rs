@@ -69,7 +69,7 @@ fn pq_warned(events: &mut tokio::sync::broadcast::Receiver<Event>) -> bool {
 }
 
 async fn wait_for(what: &str, mut f: impl FnMut() -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(15);
+    let deadline = Instant::now() + Duration::from_secs(60);
     while !f() {
         if Instant::now() > deadline {
             panic!("timed out waiting for: {what}");

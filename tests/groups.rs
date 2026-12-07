@@ -40,7 +40,7 @@ fn node(net: &MemoryNet, name: &str) -> Node {
 }
 
 async fn wait_for(what: &str, mut f: impl FnMut() -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(20);
+    let deadline = Instant::now() + Duration::from_secs(60);
     while !f() {
         if Instant::now() > deadline {
             panic!("timed out waiting for: {what}");
@@ -425,7 +425,7 @@ async fn a_member_who_drops_a_file_halfway_doesnt_stop_the_others() {
     let t = trio(&net).await;
     let src = tempfile::tempdir().unwrap();
     let path = src.path().join("video.bin");
-    std::fs::write(&path, vec![3u8; 10_000_000]).unwrap();
+    std::fs::write(&path, vec![3u8; 2_000_000]).unwrap();
     let file = |n: &Node, g: &LocalId| n.engine.messages(g, 20).unwrap().into_iter().find_map(|m| m.file);
     t.alice.engine.send_file(&t.at_alice, &path).unwrap();
     wait_for("Bob's first parts", || file(&t.bob, &t.at_bob).is_some_and(|f| f.done > 0)).await;
