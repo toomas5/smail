@@ -110,6 +110,11 @@ cargo build --release   # target/release/smail(.exe)
 Windows needs the Visual Studio C++ Build Tools. Tests, fuzzing, the supply-chain
 checks and reproducing a release: [BUILDING.md](BUILDING.md).
 
+## Security issues
+
+Please report them privately, not as a public issue: see [SECURITY.md](SECURITY.md).
+
 ## License
 
-MIT OR Apache-2.0
+Either of [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.
+Unless you say otherwise, anything you contribute is licensed the same way.
