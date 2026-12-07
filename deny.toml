@@ -1,0 +1,54 @@
+# cargo-deny policy for smail. Run `cargo deny check` (CI does it too).
+# Every exception below says why it is acceptable; re-check them when updating.
+
+[graph]
+all-features = true
+
+[advisories]
+# Known vulnerabilities fail the build. Unmaintained crates are reported for
+# everything, so that we notice when something we depend on is abandoned.
+unmaintained = "all"
+ignore = [
+    { id = "RUSTSEC-2023-0071", reason = "rsa (via Arti): the Marvin attack needs RSA decryption with a private key. Arti only verifies Tor relay signatures with public keys. No Arti release uses a fixed rsa yet." },
+    { id = "RUSTSEC-2026-0543", reason = "chrono is unmaintained, but iroh (netwatch) and wmi depend on it too. smail only formats local times with it." },
+    { id = "RUSTSEC-2026-0542", reason = "humantime (via Arti's config) is unmaintained; it only parses durations in Arti's own config, which smail builds in code." },
+    { id = "RUSTSEC-2024-0436", reason = "paste is a build-time macro helper; unmaintained but finished." },
+    { id = "RUSTSEC-2026-0173", reason = "proc-macro-error2 is a build-time macro helper; unmaintained but finished." },
+    { id = "RUSTSEC-2026-0370", reason = "zvariant (via keyring's Linux Secret Service client) is unmaintained; no known vulnerability. Track a keyring update." },
+    { id = "RUSTSEC-2026-0371", reason = "zbus_names (via keyring's Linux Secret Service client) is unmaintained; see zvariant." },
+    { id = "RUSTSEC-2026-0372", reason = "zvariant_derive (via keyring's Linux Secret Service client) is unmaintained; see zvariant." },
+]
+
+[licenses]
+# Permissive licences only, plus MPL-2.0 (file-level copyleft; the crates'
+# source is public, so shipping a binary is fine).
+allow = [
+    "MIT",
+    "MIT-0",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "0BSD",
+    "BSL-1.0",
+    "CC0-1.0",
+    "CDLA-Permissive-2.0",
+    "Unicode-3.0",
+    "Unlicense",
+    "MPL-2.0",
+]
+confidence-threshold = 0.9
+
+[bans]
+# Several versions of one crate are common in a tree this size (Arti and
+# iroh pin different majors); report them without failing.
+multiple-versions = "warn"
+wildcards = "deny"
+
+[sources]
+# Only crates.io: no git dependencies or other registries.
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

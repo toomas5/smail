@@ -1,0 +1,59 @@
+# Coverage-guided fuzzing of everything smail reads that someone else wrote.
+# See README.md here; the targets themselves are in ../src/fuzz.rs.
+[package]
+name = "smail-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+# Without Tor: the targets don't use it, and it builds much faster.
+smail = { path = "..", default-features = false, features = ["fuzzing"] }
+
+[build-dependencies]
+cc = "1"
+
+# Its own workspace, not part of smail's.
+[workspace]
+
+[profile.release]
+debug = 1
+
+[[bin]]
+name = "frame"
+path = "fuzz_targets/frame.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "session"
+path = "fuzz_targets/session.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "contact"
+path = "fuzz_targets/contact.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "text"
+path = "fuzz_targets/text.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "code"
+path = "fuzz_targets/code.rs"
+test = false
+doc = false
+bench = false

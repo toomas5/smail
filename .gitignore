@@ -1,0 +1,12 @@
+target/
+# Never commit user data or release-signing keys.
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+identity.bin
+keystore
+*.log
+*.key
+minisign.key
+dist/

@@ -1,0 +1,92 @@
+
+# cargo-vet audits file
+
+[[audits.chacha20poly1305]]
+who = "Claude (AI review for the smail maintainer)"
+criteria = "safe-to-deploy"
+version = "0.11.0"
+notes = "Full src read (431 lines): no_std, no unsafe, no I/O. RFC 8439 composition: Poly1305 key from keystream block 0 then seek to block 1; MAC over padded AAD, padded ciphertext and LE lengths; tag verified (constant time) before decrypting; inputs over the 32-bit block counter refused; key zeroized on drop with the zeroize feature; Debug hides the key. Crate matches its git commit byte for byte."
+
+[[audits.crypto-common]]
+who = "Claude (AI review for the smail maintainer)"
+criteria = "safe-to-deploy"
+delta = "0.1.6 -> 0.1.7"
+notes = "Diff reviewed: only pins generic-array to =0.14.7 and normalizes the manifest. No code change."
+
+[[audits.hkdf]]
+who = "Claude (AI review for the smail maintainer)"
+criteria = "safe-to-deploy"
+version = "0.13.0"
+notes = "Full src read (258 lines): no_std, no unsafe, no I/O. Checked against RFC 5869: zero salt of hash length by default, PRK shorter than the hash rejected, T(i) = HMAC(PRK, T(i-1) | info | i) from 1, output capped at 255 blocks. Crate matches its git commit byte for byte."
+
+[[audits.hmac]]
+who = "Claude (AI review for the smail maintainer)"
+criteria = "safe-to-deploy"
+version = "0.13.0"
+notes = "Full src read (466 lines): no_std, no unsafe, no I/O. RFC 2104 construction (long keys hashed, short keys zero-padded, ipad 0x36 / opad 0x5C); Debug impls hide state; tag checks go through digest's Mac::verify (ctutils CtEq, constant time). Crate matches its git commit byte for byte."
+
+[[audits.libcrux-macros]]
+who = "Claude (AI review for the smail maintainer)"
+criteria = "safe-to-deploy"
+delta = "0.0.3 -> 0.0.4"
+notes = "Diff reviewed: syn dependency 2 -> 3 and README/CHANGELOG only; macro source unchanged."
+
+[[audits.pin-project-lite]]
+who = "Claude (AI review for the smail maintainer)"
+criteria = "safe-to-deploy"
+delta = "0.2.18 -> 0.2.19"
+notes = "Diff reviewed: a soundness fix from the same publisher (every earlier 0.2.x was yanked for it). Macro-only changes that reject more invalid input and add compile-time drop checks (empty unsafe marker trait GeneratedDrop, DetectDrop); no build script, no I/O, no new runtime unsafe beyond the existing Pin::new_unchecked in drop. Rest of the diff is tests and docs."
+
+[[audits.rand]]
+who = "Claude (AI review for the smail maintainer)"
+criteria = "safe-to-deploy"
+delta = "0.10.3 -> 0.10.4"
+notes = "Diff reviewed: UniformDuration gets a validating Deserialize (rejects states that would panic or spin; serde feature only), StdRng names ChaCha12Rng directly, docs on fork/snapshot reseeding. No new unsafe or I/O."
+
+[[audits.rand_chacha]]
+who = "Claude (AI review for the smail maintainer)"
+criteria = "safe-to-deploy"
+delta = "0.9.0 -> 0.10.0"
+notes = "Diff reviewed: port to rand_core 0.10 traits (Generator/TryRng, Infallible errors). Keystream code (guts.rs) unchanged apart from import order; Array64 wrapper replaced by [u32; 64]; get_word_pos rewritten for the new buffer index and checked equivalent (empty buffer -> block counter * 16). No new unsafe or I/O."
+
+[[audits.serde]]
+who = "Claude (AI review for the smail maintainer)"
+criteria = "safe-to-deploy"
+delta = "1.0.228 -> 1.0.229"
+notes = "Diff reviewed: MSRV bump for serde_derive (build.rs cfg), doc attributes, clippy lint rename, and an equivalent &mut *self.0 reborrow in seq_impl. No new unsafe, I/O or behaviour change."
+
+[[audits.serde_derive]]
+who = "Claude (AI review for the smail maintainer)"
+criteria = "safe-to-deploy"
+delta = "1.0.228 -> 1.0.229"
+notes = "Diff reviewed: port to syn 3 (BareFn->FnPtr, new struct fields), iterator chains rewritten as loops with the same indices and filters, let-else, and generated code matching Err explicitly instead of '?' (same behaviour). No unsafe, I/O or process use; generated code unchanged in effect."
+
+[[audits.serde_json]]
+who = "Claude (AI review for the smail maintainer)"
+criteria = "safe-to-deploy"
+delta = "1.0.154 -> 1.0.157"
+notes = "Fix for RUSTSEC-2026-0649: RawValue::from_borrowed/from_owned now validate the text (no surrounding whitespace, exactly one JSON value, no nested RawValue token) with a new bounds-checked parser; the str->RawValue transmutes are unchanged. Display for Value now buffers whole writes in a 128-byte array; from_utf8_unchecked keeps its old premise (concatenated whole writes). build.rs now only writes two constant module files into OUT_DIR. Also: dead code removed in ignore_value, map-key bool error position, a test-only constructor moved to a hidden trait. No new I/O, network or process use. Published crate matches git commit fb0e0849a5."
+
+[[audits.universal-hash]]
+who = "Claude (AI review for the smail maintainer)"
+criteria = "safe-to-deploy"
+delta = "0.5.1 -> 0.6.1"
+notes = "Diff reviewed: port from generic-array to hybrid-array (crypto-common 0.2); the only unsafe block (to_blocks) replaced by safe Array::slice_as_chunks and the crate is now forbid(unsafe_code). Tag verify stays constant-time (subtle ConstantTimeEq -> ctutils CtEq). include_str! of README is docs only."
+
+[[audits.x25519-dalek]]
+who = "Claude (AI review for the smail maintainer)"
+criteria = "safe-to-deploy"
+version = "3.0.0"
+notes = "Full src read (432 lines): no_std, no unsafe, no I/O. Thin wrapper over curve25519-dalek (audited separately by provenance only): scalars clamped at multiplication, secrets and shared secret zeroized on drop with the zeroize feature, no Debug on secret types, was_contributory() offered (the caller must check it). Crate matches its git commit byte for byte."
+
+[[audits.zeroize]]
+who = "Claude (AI review for the smail maintainer)"
+criteria = "safe-to-deploy"
+delta = "1.9.1 -> 1.9.2"
+notes = "Diff reviewed: bulk zeroing now fills then calls optimization_barrier, an asm! block given the pointer with options(readonly, preserves_flags, nostack) (not nomem), so the stores cannot be eliminated; volatile writes remain the fallback without asm. New unsafe (zeroize_byte_ptr, as_chunks_mut copied from core 1.88) checked: in-bounds splits, slices formed only over bytes just written, ZST early return. Semantics otherwise unchanged."
+
+[[audits.zeroize_derive]]
+who = "Claude (AI review for the smail maintainer)"
+criteria = "safe-to-deploy"
+delta = "1.4.2 -> 1.5.0"
+notes = "Diff reviewed: edition 2024/MSRV bump, lint config, formatting, if-panic rewritten as equivalent assert!. Generated code only gains allow(unused_assignments). Still #![forbid(unsafe_code)]; no I/O."

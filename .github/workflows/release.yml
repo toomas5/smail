@@ -1,0 +1,99 @@
+name: Release
+
+# Push a tag like v0.2.0 to build static binaries, checksums and (optionally)
+# a minisign signature, attached to a draft GitHub release.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+  # Pinned so a release can be rebuilt bit for bit (BUILDING.md: "Reproducing a release").
+  RUST_VERSION: "1.100.1"
+  ZIG_VERSION: "0.17.1"
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            bin: smail.exe
+            asset: smail-windows-x86_64.exe
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-musl
+            bin: smail
+            asset: smail-linux-x86_64
+          - os: ubuntu-latest
+            target: aarch64-unknown-linux-musl
+            bin: smail
+            asset: smail-linux-aarch64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          targets: ${{ matrix.target }}
+      - name: Install zig + cargo-zigbuild (Linux static builds)
+        if: runner.os == 'Linux'
+        run: |
+          pip3 install "ziglang==$ZIG_VERSION"
+          cargo install cargo-zigbuild --locked
+      # The paths of the checkout and of downloaded crates are replaced by fixed
+      # ones, so the binary doesn't depend on where it was built.
+      - name: Build (Linux, static musl)
+        if: runner.os == 'Linux'
+        run: |
+          export RUSTFLAGS="--remap-path-prefix=$GITHUB_WORKSPACE=/build --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo"
+          cargo zigbuild --locked --release --target ${{ matrix.target }}
+      - name: Build (Windows, static CRT)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          # /Brepro: no link timestamp in the executable.
+          WORKSPACE_DIR=$(cygpath -w "$GITHUB_WORKSPACE")
+          CARGO_DIR=$(cygpath -w "${CARGO_HOME:-$HOME/.cargo}")
+          export RUSTFLAGS="-C target-feature=+crt-static -C link-arg=/Brepro --remap-path-prefix=$WORKSPACE_DIR=C:\build --remap-path-prefix=$CARGO_DIR=C:\cargo"
+          cargo build --locked --release --target ${{ matrix.target }}
+      - name: Stage
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp target/${{ matrix.target }}/release/${{ matrix.bin }} dist/${{ matrix.asset }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.asset }}
+          path: dist/${{ matrix.asset }}
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Checksums
+        working-directory: dist
+        run: sha256sum smail-* > SHA256SUMS && cat SHA256SUMS
+      - name: Sign checksums (if MINISIGN_SECRET_KEY is configured)
+        env:
+          MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
+          MINISIGN_PASSWORD: ${{ secrets.MINISIGN_PASSWORD }}
+        if: env.MINISIGN_SECRET_KEY != ''
+        working-directory: dist
+        run: |
+          sudo apt-get update && sudo apt-get install -y minisign
+          printf '%s' "$MINISIGN_SECRET_KEY" > /tmp/minisign.key
+          printf '%s\n' "$MINISIGN_PASSWORD" | minisign -S -s /tmp/minisign.key -m SHA256SUMS
+          rm -f /tmp/minisign.key
+      - uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          files: dist/*

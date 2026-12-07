@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - name: Clippy
+        run: cargo clippy --locked --all-targets --features net-tests -- -D warnings
+      - name: Tests (incl. loopback network tests)
+        run: cargo test --locked --features net-tests
+      - name: Build without Tor (optional feature)
+        run: cargo clippy --locked --all-targets --no-default-features --features net-tests -- -D warnings
+
+  supply-chain:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install cargo-deny, cargo-vet
+        run: cargo install --locked cargo-deny cargo-vet
+      # Vulnerabilities in what is actually built, licences, sources and
+      # duplicate versions (deny.toml), and whether every crate has been
+      # reviewed by us or by an organisation whose audits we import (supply-chain/).
+      - name: cargo deny
+        run: cargo deny --locked check
+      - name: cargo vet
+        run: cargo vet --locked
